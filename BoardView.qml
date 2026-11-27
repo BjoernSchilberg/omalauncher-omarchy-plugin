@@ -47,7 +47,9 @@ Item {
     ? Layout.columnsFor(root.width, root.cellPitch)
     : root.baseColumns
   readonly property real pitch: root.cellPitch > 0 ? root.cellPitch
-    : Math.max(40, Math.min(120, Layout.pitchFor(root.width, root.columns)))
+    : Math.max(40, Math.min(root.maxPitch, Layout.pitchFor(root.width, root.columns)))
+  // Local: OWL_MAX_PITCH raises the largest cell (120 px), so a wide window is filled edge to edge.
+  readonly property real maxPitch: Number(Quickshell.env("OWL_MAX_PITCH")) || 120
   readonly property real dp: root.pitch / Layout.CELL
   readonly property real gap: Layout.GAP * root.dp
   // From the side to the first tile: the gap, or more where the cells reached

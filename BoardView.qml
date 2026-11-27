@@ -68,6 +68,27 @@ Item {
     root.saved = next
     settingsFile.setText(JSON.stringify(next, null, 2) + "\n")
   }
+  // Local: the Omarchy themes owl-theme can set (it prints one per line, the current one
+  // starred), read again each time the View menu opens. Setting one writes the colors the
+  // app watches, so the board and the widgets change at once.
+  property var themes: []
+  Process {
+    id: themeList
+    command: ["owl-theme"]
+    stdout: StdioCollector {
+      onStreamFinished: root.themes = text.split("\n")
+        .map(function(l) { return l.replace(/^[* ] /, "").trim() })
+        .filter(function(l) { return l !== "" })
+    }
+  }
+  onSettingsOpenChanged: if (root.settingsOpen) themeList.running = true
+  function stepTheme(dir) {
+    var n = root.themes.length
+    if (!n) return
+    var i = root.themes.indexOf(root.app.themeName)
+    var next = root.themes[i < 0 ? (dir > 0 ? 0 : n - 1) : ((i + dir) % n + n) % n]
+    Quickshell.execDetached(["owl-theme", next])
+  }
   function resetView() {
     root.saved = {}
     settingsFile.setText("{}\n")
@@ -939,6 +960,39 @@ Item {
             enabled: settingRow.value < settingRow.modelData.max
             onClicked: root.stepView(settingRow.modelData, 1)
           }
+        }
+      }
+
+      // The theme, one of owl-theme's, a step at a time; only where owl-theme is installed.
+      Row {
+        visible: root.themes.length > 0
+        spacing: 6
+
+        Label {
+          ui: root.ui
+          width: 130
+          anchors.verticalCenter: parent.verticalCenter
+          text: "Theme"
+        }
+        Btn {
+          ui: root.ui
+          text: "‹"
+          implicitWidth: root.ui.control
+          onClicked: root.stepTheme(-1)
+        }
+        Label {
+          ui: root.ui
+          width: 140
+          anchors.verticalCenter: parent.verticalCenter
+          horizontalAlignment: Text.AlignHCenter
+          elide: Text.ElideRight
+          text: root.app.themeName || "default"
+        }
+        Btn {
+          ui: root.ui
+          text: "›"
+          implicitWidth: root.ui.control
+          onClicked: root.stepTheme(1)
         }
       }
 

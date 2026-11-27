@@ -817,6 +817,14 @@ Item {
       anchors.verticalCenter: parent.verticalCenter
       spacing: 6
 
+      // Local: every widget fetches its sources again now, instead of at its next interval.
+      Btn {
+        ui: root.ui
+        text: "Refresh"
+        visible: !root.editing
+        onClicked: root.refreshAll()
+      }
+
       // Local: the view settings, in a menu above this button.
       Btn {
         ui: root.ui
@@ -836,6 +844,16 @@ Item {
         }
       }
     }
+  }
+
+  // Local: the footer's Refresh: each widget's sources made anew, so they fetch at once.
+  function refreshAll() {
+    var n = 0
+    for (var i = 0; i < tiles.count; i++) {
+      var t = tiles.itemAt(i)
+      if (t && t.owl && t.owl.program) { t.owl.refresh(); n++ }
+    }
+    root.app.say("Refreshed " + n + (n === 1 ? " widget" : " widgets"))
   }
 
   // ------------------------------------------------------------ view menu

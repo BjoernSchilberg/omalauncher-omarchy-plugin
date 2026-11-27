@@ -372,6 +372,33 @@ Item {
     onClicked: if (root.editing) root.finishEditing()
   }
 
+  // Local: dragging a tile (or its edge) near the board's edge scrolls the board, so a tile
+  // can go past what is on screen. The drag in progress leaves where the pointer is, in the
+  // board's coordinates, and how to follow it once the grid has moved under it.
+  property point dragAt: Qt.point(-1, -1)
+  property var dragFollow: null
+  onHoldingChanged: if (!root.holding) root.dragFollow = null
+  function scrollBy(dx, dy) {
+    var x = Math.max(0, Math.min(board.contentWidth - board.width, board.contentX + dx))
+    var y = Math.max(0, Math.min(board.contentHeight - board.height, board.contentY + dy))
+    var moved = x !== board.contentX || y !== board.contentY
+    board.contentX = x
+    board.contentY = y
+    return moved
+  }
+  Timer {
+    interval: 16
+    repeat: true
+    running: root.holding && root.dragFollow !== null
+    onTriggered: {
+      var p = root.dragAt, edge = 48, speed = 14
+      var dx = p.x < edge ? -speed : p.x > board.width - edge ? speed : 0
+      var dy = p.y < edge ? -speed : p.y > board.height - edge ? speed : 0
+      if ((dx || dy) && root.scrollBy(dx, dy) && root.dragFollow)
+        root.dragFollow(board.mapToItem(grid, p.x, p.y))
+    }
+  }
+
   Flickable {
     id: board
     anchors { top: parent.top; bottom: footer.top; left: parent.left; right: parent.right }
@@ -389,6 +416,16 @@ Item {
       onWheel: function(event) {
         var d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
         board.contentX = Math.max(0, Math.min(board.contentWidth - board.width, board.contentX - d))
+        event.accepted = true
+      }
+    }
+
+    // Local: while arranging the board doesn't flick, so the wheel and a touchpad scroll it here.
+    WheelHandler {
+      enabled: root.editing
+      acceptedModifiers: Qt.NoModifier
+      onWheel: function(event) {
+        root.scrollBy(-event.angleDelta.x, -event.angleDelta.y)
         event.accepted = true
       }
     }
@@ -544,7 +581,12 @@ Item {
             property point pressedAt
             onPressed: (m) => { pressedAt = mapToItem(grid, m.x, m.y); root.selected = tile.file; root.holding = true }
             onPositionChanged: (m) => {
-              var p = mapToItem(grid, m.x, m.y)
+              root.dragAt = mapToItem(board, m.x, m.y)
+              root.dragFollow = follow
+              follow(mapToItem(grid, m.x, m.y))
+            }
+            // p in the grid's coordinates: also called when the board scrolls under the pointer.
+            function follow(p) {
               tile.moved = Qt.point(p.x - pressedAt.x, p.y - pressedAt.y)
               ghost.cell = { x: Math.round(tile.cell.x + tile.moved.x / root.pitch), y: Math.round(tile.cell.y + tile.moved.y / root.pitch), w: tile.cell.w, h: tile.cell.h }
               ghost.fits = !!Layout.move(root.cells, tile.file, ghost.cell.x, ghost.cell.y, root.columns, root.files)
@@ -590,7 +632,12 @@ Item {
                 property point pressedAt
                 onPressed: (m) => { pressedAt = mapToItem(grid, m.x, m.y); root.holding = true }
                 onPositionChanged: (m) => {
-                  var p = mapToItem(grid, m.x, m.y)
+                  root.dragAt = mapToItem(board, m.x, m.y)
+                  root.dragFollow = follow
+                  follow(mapToItem(grid, m.x, m.y))
+                }
+                // p in the grid's coordinates: also called when the board scrolls under the pointer.
+                function follow(p) {
                   var dx = side.across ? p.x - pressedAt.x : 0, dy = side.across ? 0 : p.y - pressedAt.y
                   var e = {}
                   e[side.modelData] = true

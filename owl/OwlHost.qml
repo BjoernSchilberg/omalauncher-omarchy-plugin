@@ -25,6 +25,8 @@ QtObject {
   // One OWL dp, in px. A board usually sets OwlWidget.dp from its cell size
   // instead, so widgets keep the launcher's proportions.
   property real dp: 1
+  // Local: the widgets' text size, times dp (OwlWidget.fontScale reads it).
+  property real fontScale: 1
 
   property string sansFamily: "sans-serif"
   property string monoFamily: "monospace"

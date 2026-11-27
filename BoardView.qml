@@ -33,6 +33,46 @@ Item {
   property bool layoutRead: false
   property bool scanned: false
 
+  // ------------------------------------------------------------ view settings
+
+  // Local: how the board is laid out -- columns, rows, the largest cell and the text size.
+  // The OWL_* variables are the defaults; the "Ansicht" menu in the footer changes them and
+  // keeps them in settings.json beside the board's arrangement.
+  readonly property var defaults: ({
+    columns: Number(Quickshell.env("OWL_COLUMNS")) || 12,
+    rows: Number(Quickshell.env("OWL_ROWS")) || 2,
+    maxPitch: Number(Quickshell.env("OWL_MAX_PITCH")) || 120,
+    fontScale: Number(Quickshell.env("OWL_FONT_SCALE")) || 1
+  })
+  property var saved: ({})
+  readonly property var view: ({
+    columns: root.saved.columns || root.defaults.columns,
+    rows: root.saved.rows || root.defaults.rows,
+    maxPitch: root.saved.maxPitch || root.defaults.maxPitch,
+    fontScale: root.saved.fontScale || root.defaults.fontScale
+  })
+  property bool settingsOpen: false
+  FileView {
+    id: settingsFile
+    path: root.app.stateDir + "/settings.json"
+    printErrors: false
+    atomicWrites: true
+    onLoaded: { try { root.saved = JSON.parse(text()) || {} } catch (e) { root.saved = {} } }
+    onLoadFailed: root.saved = {}
+  }
+  function setView(key, value) {
+    var next = {}
+    for (var k in root.saved) next[k] = root.saved[k]
+    if (value === null) delete next[key]
+    else next[key] = value
+    root.saved = next
+    settingsFile.setText(JSON.stringify(next, null, 2) + "\n")
+  }
+  function resetView() {
+    root.saved = {}
+    settingsFile.setText("{}\n")
+  }
+
   // ------------------------------------------------------------ geometry
 
   // The grid's measures are BoardLayout.js's: the board's edges are a gap
@@ -43,7 +83,7 @@ Item {
   // Without one (the window), `baseColumns` stretch to fill it.
   // Local: OWL_COLUMNS makes the board wider than the window (e.g. 24); the cells keep
   // the size 12 columns would have, and the board scrolls sideways.
-  property int baseColumns: Math.max(2, Number(Quickshell.env("OWL_COLUMNS")) || 12)
+  property int baseColumns: Math.max(2, root.view.columns)
   property real cellPitch: 0
   readonly property int columns: root.cellPitch > 0
     ? Layout.columnsFor(root.width, root.cellPitch)
@@ -51,7 +91,7 @@ Item {
   readonly property real pitch: root.cellPitch > 0 ? root.cellPitch
     : Math.max(40, Math.min(root.maxPitch, Layout.pitchFor(root.width, Math.min(root.columns, 12))))
   // Local: OWL_MAX_PITCH raises the largest cell (120 px), so a wide window is filled edge to edge.
-  readonly property real maxPitch: Number(Quickshell.env("OWL_MAX_PITCH")) || 120
+  readonly property real maxPitch: root.view.maxPitch
   readonly property real dp: root.pitch / Layout.CELL
   readonly property real gap: Layout.GAP * root.dp
   // From the side to the first tile: the gap, or more where the cells reached
@@ -60,7 +100,7 @@ Item {
   readonly property int usedRows: Layout.rows(root.cells, root.files)
   // Local: OWL_ROWS makes the board at least that many rows tall (e.g. 24), so it reaches
   // below the window too and scrolls down, with room to place widgets there.
-  readonly property int minRows: Number(Quickshell.env("OWL_ROWS")) || 2
+  readonly property int minRows: root.view.rows
   readonly property int shownRows: Math.max(2, root.minRows, root.usedRows + (root.editing ? 2 : 0))
   readonly property real gridWidth: root.columns * root.pitch - root.gap
   readonly property real gridHeight: root.shownRows * root.pitch - root.gap
@@ -74,6 +114,7 @@ Item {
     iconFamily: root.ui.font
     stateDir: root.app.stateDir
     launcherVersion: root.app.version
+    fontScale: root.view.fontScale
 
     function act(widget, name, args) {
       var a = args || []
@@ -318,7 +359,8 @@ Item {
   // Escape: the QR code, a widget's screen, then arranging. False when there
   // was nothing to step back from.
   function back() {
-    if (root.sharing) root.sharing = null
+    if (root.settingsOpen) root.settingsOpen = false
+    else if (root.sharing) root.sharing = null
     else if (root.screenWidget) root.screenWidget.closeScreen()
     else if (root.editing) root.finishEditing()
     else return false
@@ -775,6 +817,15 @@ Item {
       anchors.verticalCenter: parent.verticalCenter
       spacing: 6
 
+      // Local: the view settings, in a menu above this button.
+      Btn {
+        ui: root.ui
+        text: "Ansicht"
+        visible: !root.editing
+        selected: root.settingsOpen
+        onClicked: root.settingsOpen = !root.settingsOpen
+      }
+
       Repeater {
         model: root.editing ? root.hiddenFiles : []
         delegate: Btn {
@@ -783,6 +834,100 @@ Item {
           text: "+ " + root.title(modelData)
           onClicked: root.showTile(modelData)
         }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ view menu
+
+  // Local: columns, rows, the largest cell and the text size, saved as they change.
+  readonly property var viewSteps: [
+    { key: "columns", label: "Spalten", step: 2, min: 6, max: 60 },
+    { key: "rows", label: "Zeilen (mind.)", step: 2, min: 2, max: 100 },
+    { key: "maxPitch", label: "Zelle max. (px)", step: 10, min: 40, max: 300 },
+    { key: "fontScale", label: "Schrift", step: 0.05, min: 0.5, max: 2 }
+  ]
+  function stepView(def, dir) {
+    var v = Math.max(def.min, Math.min(def.max, root.view[def.key] + dir * def.step))
+    if (def.key === "fontScale") v = Math.round(v * 100) / 100
+    root.setView(def.key, v)
+  }
+
+  // A click beside the menu closes it.
+  MouseArea {
+    anchors.fill: parent
+    visible: root.settingsOpen
+    z: 50
+    onClicked: root.settingsOpen = false
+  }
+
+  Rectangle {
+    id: settingsPanel
+    visible: root.settingsOpen
+    z: 51
+    anchors.right: parent.right
+    anchors.rightMargin: root.margin
+    anchors.bottom: footer.top
+    anchors.bottomMargin: 6
+    width: settingsColumn.implicitWidth + 2 * root.ui.space
+    height: settingsColumn.implicitHeight + 2 * root.ui.space
+    color: root.ui.bg
+    border.width: 1
+    border.color: root.ui.border
+
+    // Clicks inside stay inside.
+    MouseArea { anchors.fill: parent }
+
+    Column {
+      id: settingsColumn
+      x: root.ui.space
+      y: root.ui.space
+      spacing: 8
+
+      Label { ui: root.ui; text: "Ansicht"; color: root.ui.muted; font.pixelSize: root.ui.fs.caption }
+
+      Repeater {
+        model: root.viewSteps
+        delegate: Row {
+          id: settingRow
+          required property var modelData
+          readonly property real value: root.view[settingRow.modelData.key]
+          spacing: 6
+
+          Label {
+            ui: root.ui
+            width: 130
+            anchors.verticalCenter: parent.verticalCenter
+            text: settingRow.modelData.label
+          }
+          Btn {
+            ui: root.ui
+            text: "−"
+            implicitWidth: root.ui.control
+            enabled: settingRow.value > settingRow.modelData.min
+            onClicked: root.stepView(settingRow.modelData, -1)
+          }
+          Label {
+            ui: root.ui
+            width: 56
+            anchors.verticalCenter: parent.verticalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: settingRow.modelData.key === "fontScale" ? Math.round(settingRow.value * 100) + " %" : String(settingRow.value)
+          }
+          Btn {
+            ui: root.ui
+            text: "+"
+            implicitWidth: root.ui.control
+            enabled: settingRow.value < settingRow.modelData.max
+            onClicked: root.stepView(settingRow.modelData, 1)
+          }
+        }
+      }
+
+      Btn {
+        ui: root.ui
+        text: "Zurücksetzen"
+        onClicked: root.resetView()
       }
     }
   }

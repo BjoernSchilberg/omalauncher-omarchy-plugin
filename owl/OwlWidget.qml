@@ -41,8 +41,8 @@ Item {
   // One dp, in px. The board sets it from the cell size so a widget keeps
   // the proportions it was drawn with on the launcher's grid.
   property real dp: root.host.dp
-  // Local: OWL_FONT_SCALE scales only the text of widgets (e.g. 0.8), not the tiles.
-  readonly property real fontScale: Number(Quickshell.env("OWL_FONT_SCALE")) || 1
+  // Local: scales only the text of widgets (e.g. 0.8), not the tiles; the board sets it on the host.
+  readonly property real fontScale: root.host.fontScale || 1
   readonly property string home: root.host.home
   readonly property string fileName: root.path.slice(root.path.lastIndexOf("/") + 1)
   readonly property string dir: root.path.slice(0, root.path.lastIndexOf("/"))

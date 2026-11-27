@@ -96,6 +96,14 @@ Item {
   // ------------------------------------------------------------ files
 
   function rescan() { scan.running = true }
+  // Local: look at the folder every 2 s, so widgets that are added, renamed or deleted
+  // show up (or go) without reopening the board; changes to a file are watched already.
+  Timer {
+    interval: 2000
+    repeat: true
+    running: root.scanned
+    onTriggered: if (!scan.running) root.rescan()
+  }
 
   // Every *.owl in the folder, a level or two down as well, so a checkout of
   // the store (widgets/<author>/<name>/widget.owl) works as it is.

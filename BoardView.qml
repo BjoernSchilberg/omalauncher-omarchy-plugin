@@ -41,22 +41,27 @@ Item {
   // With a `cellPitch` (the bar panel), cells keep that size and the width
   // decides how many columns there are: a bigger panel has room for more.
   // Without one (the window), `baseColumns` stretch to fill it.
-  property int baseColumns: 12
+  // Local: OWL_COLUMNS makes the board wider than the window (e.g. 24); the cells keep
+  // the size 12 columns would have, and the board scrolls sideways.
+  property int baseColumns: Math.max(2, Number(Quickshell.env("OWL_COLUMNS")) || 12)
   property real cellPitch: 0
   readonly property int columns: root.cellPitch > 0
     ? Layout.columnsFor(root.width, root.cellPitch)
     : root.baseColumns
   readonly property real pitch: root.cellPitch > 0 ? root.cellPitch
-    : Math.max(40, Math.min(root.maxPitch, Layout.pitchFor(root.width, root.columns)))
+    : Math.max(40, Math.min(root.maxPitch, Layout.pitchFor(root.width, Math.min(root.columns, 12))))
   // Local: OWL_MAX_PITCH raises the largest cell (120 px), so a wide window is filled edge to edge.
   readonly property real maxPitch: Number(Quickshell.env("OWL_MAX_PITCH")) || 120
   readonly property real dp: root.pitch / Layout.CELL
   readonly property real gap: Layout.GAP * root.dp
   // From the side to the first tile: the gap, or more where the cells reached
   // their largest and the grid sits centred.
-  readonly property real margin: Math.round((root.width - root.gridWidth) / 2)
+  readonly property real margin: Math.max(Math.round(root.gap), Math.round((root.width - root.gridWidth) / 2))
   readonly property int usedRows: Layout.rows(root.cells, root.files)
-  readonly property int shownRows: Math.max(2, root.usedRows + (root.editing ? 2 : 0))
+  // Local: OWL_ROWS makes the board at least that many rows tall (e.g. 24), so it reaches
+  // below the window too and scrolls down, with room to place widgets there.
+  readonly property int minRows: Number(Quickshell.env("OWL_ROWS")) || 2
+  readonly property int shownRows: Math.max(2, root.minRows, root.usedRows + (root.editing ? 2 : 0))
   readonly property real gridWidth: root.columns * root.pitch - root.gap
   readonly property real gridHeight: root.shownRows * root.pitch - root.gap
 
@@ -362,11 +367,23 @@ Item {
   Flickable {
     id: board
     anchors { top: parent.top; bottom: footer.top; left: parent.left; right: parent.right }
-    contentWidth: width
+    contentWidth: Math.max(width, root.gridWidth + 2 * root.margin)
     contentHeight: root.gridHeight + 2 * root.gap
     clip: true
     interactive: !root.editing
     boundsBehavior: Flickable.StopAtBounds
+
+    // Local: Shift+wheel scrolls a board wider than the window sideways (a touchpad's
+    // horizontal swipe does that already).
+    WheelHandler {
+      acceptedModifiers: Qt.ShiftModifier
+      enabled: board.contentWidth > board.width
+      onWheel: function(event) {
+        var d = event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x
+        board.contentX = Math.max(0, Math.min(board.contentWidth - board.width, board.contentX - d))
+        event.accepted = true
+      }
+    }
 
     Item {
       id: grid

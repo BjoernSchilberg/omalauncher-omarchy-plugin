@@ -25,7 +25,7 @@ Rectangle {
   readonly property var p: root.node && root.node.p ? root.node.p : ({})
   readonly property real dp: root.widget ? root.widget.dp : 1
   readonly property string command: root.p.command ? String(root.p.command) : ""
-  readonly property real fontSize: L.num(root.p.fontSize, 11) * root.dp
+  readonly property real fontSize: L.num(root.p.fontSize, 11) * root.dp * (root.widget ? root.widget.fontScale : 1)
 
   color: root.widget ? root.widget.ink("dark_background") : "black"
   implicitWidth: 200 * root.dp

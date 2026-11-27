@@ -36,6 +36,7 @@ Item {
   // Listed from its end, it sits at the bottom and starts there, as search results above a bar do.
   readonly property bool fromEnd: root.p.lazy === true && root.p.reverse === true
   readonly property real dp: root.widget ? root.widget.dp : 1
+  readonly property real fdp: root.dp * (root.widget ? root.widget.fontScale : 1)
   readonly property var pad: L.padding(root.p.padding)
   readonly property real fixedW: L.fixedWidth(root.p)
   readonly property real fixedH: L.fixedHeight(root.p)
@@ -703,7 +704,7 @@ Item {
         text: textBox.spanned ? root.spansHtml(root.p.spans)
           : root.p.text === undefined || root.p.text === null ? "\u2026" : String(root.p.text)
         color: root.p.color || (root.widget ? root.widget.ink(root.textStyle[1] ? "muted" : "foreground") : "white")
-        font.pixelSize: Math.max(1, Math.min(1000, L.num(root.p.fontSize, root.textStyle[0])) * root.dp)
+        font.pixelSize: Math.max(1, Math.min(1000, L.num(root.p.fontSize, root.textStyle[0])) * root.fdp)
         font.weight: root.weightOf(root.p.fontWeight, root.p.bold)
         font.italic: root.p.italic === true
         font.letterSpacing: Math.max(-1000, Math.min(1000, L.num(root.p.letterSpacing, 0))) * root.dp
@@ -741,7 +742,7 @@ Item {
         anchors.centerIn: parent
         text: root.p.text === undefined || root.p.text === null ? "…" : String(root.p.text)
         color: root.p.color || (root.widget ? root.widget.ink("accent") : "white")
-        font.pixelSize: 13 * root.dp
+        font.pixelSize: 13 * root.fdp
         font.family: root.family("mono")
       }
     }
@@ -977,7 +978,7 @@ Item {
         anchors.margins: 6 * root.dp
         verticalAlignment: TextInput.AlignVCenter
         color: root.p.color || (root.widget ? root.widget.ink("foreground") : "white")
-        font.pixelSize: L.num(root.p.fontSize, 14) * root.dp
+        font.pixelSize: L.num(root.p.fontSize, 14) * root.fdp
         font.family: root.family("sans")
         clip: true
         // password: true (owl 12): dots for what's typed, and no suggestions that would learn it.
@@ -1036,7 +1037,7 @@ Item {
           readonly property real lineHeight: area.lineCount > 0 ? area.contentHeight / area.lineCount : area.font.pixelSize * 1.3
           wrapMode: TextEdit.Wrap
           color: root.p.color || (root.widget ? root.widget.ink("foreground") : "white")
-          font.pixelSize: L.num(root.p.fontSize, 14) * root.dp
+          font.pixelSize: L.num(root.p.fontSize, 14) * root.fdp
           font.family: root.family("sans")
           text: root.p.text === undefined || root.p.text === null || root.p.text === "…" ? "" : String(root.p.text)
           onCursorRectangleChanged: flick.follow(cursorRectangle)
@@ -1086,7 +1087,7 @@ Item {
         elide: Text.ElideRight
         text: parent.url === "" ? "" : parent.url.replace(/^https:\/\//, "")
         color: root.widget ? root.widget.ink("muted") : "grey"
-        font.pixelSize: 12 * root.dp
+        font.pixelSize: 12 * root.fdp
         font.family: root.family("sans")
       }
       MouseArea {

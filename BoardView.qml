@@ -36,7 +36,7 @@ Item {
   // ------------------------------------------------------------ view settings
 
   // Local: how the board is laid out -- columns, rows, the largest cell and the text size.
-  // The OWL_* variables are the defaults; the "Ansicht" menu in the footer changes them and
+  // The OWL_* variables are the defaults; the "View" menu in the footer changes them and
   // keeps them in settings.json beside the board's arrangement.
   readonly property var defaults: ({
     columns: Number(Quickshell.env("OWL_COLUMNS")) || 12,
@@ -820,7 +820,7 @@ Item {
       // Local: the view settings, in a menu above this button.
       Btn {
         ui: root.ui
-        text: "Ansicht"
+        text: "View"
         visible: !root.editing
         selected: root.settingsOpen
         onClicked: root.settingsOpen = !root.settingsOpen
@@ -842,10 +842,10 @@ Item {
 
   // Local: columns, rows, the largest cell and the text size, saved as they change.
   readonly property var viewSteps: [
-    { key: "columns", label: "Spalten", step: 2, min: 6, max: 60 },
-    { key: "rows", label: "Zeilen (mind.)", step: 2, min: 2, max: 100 },
-    { key: "maxPitch", label: "Zelle max. (px)", step: 10, min: 40, max: 300 },
-    { key: "fontScale", label: "Schrift", step: 0.05, min: 0.5, max: 2 }
+    { key: "columns", label: "Columns", step: 2, min: 6, max: 60 },
+    { key: "rows", label: "Rows (at least)", step: 2, min: 2, max: 100 },
+    { key: "maxPitch", label: "Largest cell (px)", step: 10, min: 40, max: 300 },
+    { key: "fontScale", label: "Text size", step: 0.05, min: 0.5, max: 2 }
   ]
   function stepView(def, dir) {
     var v = Math.max(def.min, Math.min(def.max, root.view[def.key] + dir * def.step))
@@ -884,7 +884,7 @@ Item {
       y: root.ui.space
       spacing: 8
 
-      Label { ui: root.ui; text: "Ansicht"; color: root.ui.muted; font.pixelSize: root.ui.fs.caption }
+      Label { ui: root.ui; text: "View"; color: root.ui.muted; font.pixelSize: root.ui.fs.caption }
 
       Repeater {
         model: root.viewSteps
@@ -926,7 +926,7 @@ Item {
 
       Btn {
         ui: root.ui
-        text: "Zurücksetzen"
+        text: "Reset"
         onClicked: root.resetView()
       }
     }

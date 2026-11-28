@@ -84,8 +84,25 @@ Item {
   property bool streamDone: false
   property bool exitedDone: false
 
+  // Local: a cmd or http source whose command or URL changed -- it reads a state, a let or
+  // another source -- runs again at once, as on the launcher, not only at its next interval.
+  // Checked after each render of the widget, which follows every change of what it reads.
+  property string lastArg: ""
+  property bool argRan: false
+  Connections {
+    target: root.widget
+    enabled: root.kind === "cmd" || root.kind === "http"
+    function onRendersChanged() { root.recheck() }
+  }
+  function recheck() {
+    if (!root.active || !root.argRan) return
+    if (String(root.spec.arg()) !== root.lastArg) root.fire()
+  }
+
   function exec(command) {
     if (proc.running) return
+    root.lastArg = command
+    root.argRan = true
     root.streamDone = false
     root.exitedDone = false
     root.timedOut = false
@@ -150,6 +167,8 @@ Item {
     if (root.fetching) return
     root.fetching = true
     var url = String(root.spec.arg())
+    root.lastArg = url
+    root.argRan = true
     root.widget.http("GET", url, root.spec.headers(), null, Math.max(Number(root.spec.timeout) || 10, 1), function(code, text, err) {
       root.fetching = false
       var ok = code >= 200 && code < 300
